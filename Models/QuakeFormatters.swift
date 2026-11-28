@@ -44,10 +44,34 @@ enum QuakeFormatters {
         return formatter.localizedString(for: date, relativeTo: now)
     }
 
+    static func localTimestamp(from date: Date?, timeZone: TimeZone = .current) -> String {
+        guard let date else { return "Unknown" }
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .medium
+        formatter.timeZone = timeZone
+        return formatter.string(from: date)
+    }
+
+    static func utcTimestamp(from date: Date?) -> String {
+        guard let date else { return "Unknown" }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss 'UTC'"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return formatter.string(from: date)
+    }
+
     static func depth(_ depthKm: Double?, unit: DistanceUnit = .kilometers) -> String {
         guard let depthKm else { return "Depth N/A" }
         let value = unit.convert(kilometers: depthKm)
         return String(format: "%.1f %@ deep", value, unit.symbol)
+    }
+
+    static func depthShort(_ depthKm: Double?, unit: DistanceUnit = .kilometers) -> String {
+        guard let depthKm else { return "N/A" }
+        let value = unit.convert(kilometers: depthKm)
+        return String(format: "%.1f %@", value, unit.symbol)
     }
 
     static func distance(_ distanceKm: Double?, unit: DistanceUnit = .kilometers) -> String? {
@@ -64,5 +88,43 @@ enum QuakeFormatters {
         let latDir = latitude >= 0 ? "N" : "S"
         let lonDir = longitude >= 0 ? "E" : "W"
         return String(format: "%.4f° %@, %.4f° %@", abs(latitude), latDir, abs(longitude), lonDir)
+    }
+
+    /// Formats a Modified Mercalli Intensity (MMI) or Community Decimal Intensity (CDI) value
+    /// with its corresponding Roman numeral and human-readable intensity label.
+    static func intensityDescription(_ value: Double?) -> String? {
+        guard let value else { return nil }
+        let level = max(1, min(10, Int(value.rounded())))
+        let roman: String
+        let descriptor: String
+        switch level {
+        case 1: roman = "I"; descriptor = "Not Felt"
+        case 2: roman = "II"; descriptor = "Weak"
+        case 3: roman = "III"; descriptor = "Weak"
+        case 4: roman = "IV"; descriptor = "Light"
+        case 5: roman = "V"; descriptor = "Moderate"
+        case 6: roman = "VI"; descriptor = "Strong"
+        case 7: roman = "VII"; descriptor = "Very Strong"
+        case 8: roman = "VIII"; descriptor = "Severe"
+        case 9: roman = "IX"; descriptor = "Violent"
+        default: roman = "X+"; descriptor = "Extreme"
+        }
+        return "\(roman) (\(String(format: "%.1f", value))) · \(descriptor)"
+    }
+
+    static func shareText(for quake: Feature, unit: DistanceUnit = .kilometers) -> String {
+        var lines: [String] = [
+            "M \(quake.formattedMagnitude) Earthquake — \(quake.displayPlace)",
+            "Time: \(utcTimestamp(from: quake.date))",
+            "Depth: \(depthShort(quake.depthKm, unit: unit))",
+            "Coordinates: \(coordinates(latitude: quake.latitude, longitude: quake.longitude))"
+        ]
+        if quake.isTsunamiWarning {
+            lines.append("Tsunami advisory issued")
+        }
+        if let url = quake.eventURL {
+            lines.append(url.absoluteString)
+        }
+        return lines.joined(separator: "\n")
     }
 }

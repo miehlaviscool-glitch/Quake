@@ -2,9 +2,15 @@ import SwiftUI
 
 struct FeedView: View {
     @Bindable var viewModel: FeedViewModel
+    let client: USGSClientProtocol
     @State private var showingLegend = false
     @State private var hapticRefreshCount = 0
     @State private var hapticSelectionCount = 0
+
+    init(viewModel: FeedViewModel, client: USGSClientProtocol = USGSClient()) {
+        self.viewModel = viewModel
+        self.client = client
+    }
 
     var body: some View {
         NavigationStack {
@@ -158,13 +164,18 @@ struct FeedView: View {
             List {
                 Section {
                     ForEach(viewModel.quakes) { quake in
-                        QuakeRowView(quake: quake)
+                        NavigationLink(value: quake) {
+                            QuakeRowView(quake: quake)
+                        }
                     }
                 } header: {
                     feedStatusHeader
                 }
             }
             .listStyle(.plain)
+            .navigationDestination(for: Feature.self) { quake in
+                QuakeDetailView(quake: quake, client: client)
+            }
             .refreshable {
                 hapticRefreshCount += 1
                 await viewModel.refresh()
