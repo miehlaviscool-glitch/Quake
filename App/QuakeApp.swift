@@ -6,6 +6,7 @@ struct QuakeApp: App {
     @State private var navigationModel = AppNavigationModel()
     @State private var feedViewModel: FeedViewModel
     @State private var mapViewModel = QuakeMapViewModel()
+    @State private var locationService = LocationService()
 
     init() {
         let sharedClient = USGSClient()
@@ -19,6 +20,7 @@ struct QuakeApp: App {
                 navigationModel: navigationModel,
                 feedViewModel: feedViewModel,
                 mapViewModel: mapViewModel,
+                locationService: locationService,
                 client: client
             )
         }

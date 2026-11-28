@@ -2,14 +2,25 @@ import SwiftUI
 
 struct FeedView: View {
     @Bindable var viewModel: FeedViewModel
+    let locationService: LocationService
     let client: USGSClientProtocol
+    var unit: DistanceUnit = .kilometers
+
     @State private var showingLegend = false
+    @State private var showingSearch = false
     @State private var hapticRefreshCount = 0
     @State private var hapticSelectionCount = 0
 
-    init(viewModel: FeedViewModel, client: USGSClientProtocol = USGSClient()) {
+    init(
+        viewModel: FeedViewModel,
+        locationService: LocationService,
+        client: USGSClientProtocol = USGSClient(),
+        unit: DistanceUnit = .kilometers
+    ) {
         self.viewModel = viewModel
+        self.locationService = locationService
         self.client = client
+        self.unit = unit
     }
 
     var body: some View {
@@ -25,16 +36,33 @@ struct FeedView: View {
             }
             .navigationTitle("Earthquakes")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
                     Button {
                         showingLegend = true
                     } label: {
                         Label("Magnitude Legend", systemImage: "info.circle")
                     }
                     .accessibilityLabel("Show magnitude scale legend")
+
+                    if !locationService.isAuthorized && !locationService.isDeniedOrRestricted {
+                        Button {
+                            locationService.requestPermissionAndUpdate()
+                        } label: {
+                            Label("Enable Location", systemImage: "location")
+                        }
+                        .accessibilityLabel("Enable location for distance display")
+                    }
                 }
 
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        hapticSelectionCount += 1
+                        showingSearch = true
+                    } label: {
+                        Label("Search & Filter", systemImage: "magnifyingglass")
+                    }
+                    .accessibilityLabel("Open custom earthquake search and filters")
+
                     Button {
                         hapticRefreshCount += 1
                         Task {
@@ -65,7 +93,15 @@ struct FeedView: View {
                 }
                 .presentationDetents([.medium])
             }
+            .sheet(isPresented: $showingSearch) {
+                SearchFilterView(
+                    client: client,
+                    locationService: locationService,
+                    unit: unit
+                )
+            }
             .task {
+                locationService.requestPermissionAndUpdate()
                 await viewModel.loadIfNeeded()
             }
             .sensoryFeedback(.impact(flexibility: .soft), trigger: hapticRefreshCount)
@@ -165,7 +201,11 @@ struct FeedView: View {
                 Section {
                     ForEach(viewModel.quakes) { quake in
                         NavigationLink(value: quake) {
-                            QuakeRowView(quake: quake)
+                            QuakeRowView(
+                                quake: quake,
+                                distanceKm: locationService.distanceKm(to: quake),
+                                unit: unit
+                            )
                         }
                     }
                 } header: {
@@ -174,10 +214,16 @@ struct FeedView: View {
             }
             .listStyle(.plain)
             .navigationDestination(for: Feature.self) { quake in
-                QuakeDetailView(quake: quake, client: client)
+                QuakeDetailView(
+                    quake: quake,
+                    client: client,
+                    unit: unit,
+                    distanceKm: locationService.distanceKm(to: quake)
+                )
             }
             .refreshable {
                 hapticRefreshCount += 1
+                locationService.requestOneTimeLocation()
                 await viewModel.refresh()
             }
         }
