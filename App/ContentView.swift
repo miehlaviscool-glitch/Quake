@@ -3,10 +3,21 @@ import SwiftUI
 struct ContentView: View {
     @Bindable var navigationModel: AppNavigationModel
     @Bindable var feedViewModel: FeedViewModel
+    let client: USGSClientProtocol
+
+    init(
+        navigationModel: AppNavigationModel,
+        feedViewModel: FeedViewModel,
+        client: USGSClientProtocol = USGSClient()
+    ) {
+        self.navigationModel = navigationModel
+        self.feedViewModel = feedViewModel
+        self.client = client
+    }
 
     var body: some View {
         TabView(selection: $navigationModel.selectedTab) {
-            FeedView(viewModel: feedViewModel)
+            FeedView(viewModel: feedViewModel, client: client)
                 .tabItem {
                     Label(AppTab.feed.title, systemImage: AppTab.feed.systemImage)
                 }
