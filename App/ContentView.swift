@@ -9,7 +9,7 @@ struct ContentView: View {
     init(
         navigationModel: AppNavigationModel,
         feedViewModel: FeedViewModel,
-        mapViewModel: QuakeMapViewModel = QuakeMapViewModel(),
+        mapViewModel: QuakeMapViewModel,
         client: USGSClientProtocol = USGSClient()
     ) {
         self.navigationModel = navigationModel
@@ -53,6 +53,7 @@ struct ContentView: View {
 #Preview {
     ContentView(
         navigationModel: AppNavigationModel(),
-        feedViewModel: FeedViewModel()
+        feedViewModel: FeedViewModel(),
+        mapViewModel: QuakeMapViewModel()
     )
 }
