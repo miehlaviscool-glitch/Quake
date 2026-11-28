@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct QuakeRowView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let quake: Feature
     var distanceKm: Double? = nil
     var unit: DistanceUnit = .kilometers
@@ -34,32 +36,62 @@ struct QuakeRowView: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            MagnitudeBadgeView(
-                magnitude: quake.magnitude,
-                severity: quake.severity
-            )
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        MagnitudeBadgeView(
+                            magnitude: quake.magnitude,
+                            severity: quake.severity
+                        )
+                        Spacer()
+                        if quake.isTsunamiWarning {
+                            tsunamiPill
+                        }
+                    }
+                    textStack
+                }
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    MagnitudeBadgeView(
+                        magnitude: quake.magnitude,
+                        severity: quake.severity
+                    )
+                    textStack
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilitySummary)
+    }
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(quake.displayPlace)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .lineLimit(2)
+    private var textStack: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(quake.displayPlace)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
 
-                    Spacer(minLength: 4)
+                Spacer(minLength: 4)
 
-                    if quake.isTsunamiWarning {
-                        Image(systemName: "water.waves")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(.blue, in: Capsule())
-                            .accessibilityHidden(true)
+                if quake.isTsunamiWarning && !dynamicTypeSize.isAccessibilitySize {
+                    tsunamiPill
+                }
+            }
+
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(relativeTimeText, systemImage: "clock")
+                    Label(depthText, systemImage: "arrow.down.to.line")
+                    if let distanceText {
+                        Label(distanceText, systemImage: "location")
                     }
                 }
-
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            } else {
                 HStack(spacing: 10) {
                     Label(relativeTimeText, systemImage: "clock")
                     Label(depthText, systemImage: "arrow.down.to.line")
@@ -76,8 +108,15 @@ struct QuakeRowView: View {
                 }
             }
         }
-        .padding(.vertical, 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilitySummary)
+    }
+
+    private var tsunamiPill: some View {
+        Image(systemName: "water.waves")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(.blue, in: Capsule())
+            .accessibilityHidden(true)
     }
 }

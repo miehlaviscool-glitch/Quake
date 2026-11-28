@@ -9,10 +9,24 @@ enum QuakeModelContainer {
     ])
 
     static func makeContainer(inMemory: Bool = false) -> ModelContainer {
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemory)
-        if let container = try? ModelContainer(for: schema, configurations: [config]) {
-            return container
+        if inMemory {
+            let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            do {
+                return try ModelContainer(for: schema, configurations: [config])
+            } catch {
+                preconditionFailure("Unable to initialize in-memory SwiftData ModelContainer: \(error)")
+            }
         }
+
+        if let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            try? FileManager.default.createDirectory(at: appSupport, withIntermediateDirectories: true)
+            let storeURL = appSupport.appendingPathComponent("Quake.store")
+            let config = ModelConfiguration(schema: schema, url: storeURL)
+            if let container = try? ModelContainer(for: schema, configurations: [config]) {
+                return container
+            }
+        }
+
         // Fallback to in-memory store if on-disk container creation fails.
         let fallbackConfig = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         do {

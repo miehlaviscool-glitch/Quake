@@ -79,6 +79,14 @@ enum MagnitudeSeverity: CaseIterable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// High-contrast text color suitable for rendering magnitude text directly on light or dark surfaces.
+    func accessibleTextColor(for colorScheme: ColorScheme) -> Color {
+        if self == .light && colorScheme == .light {
+            return Color(red: 0.72, green: 0.50, blue: 0.0)
+        }
+        return color
+    }
+
     var accessibilityDescription: String {
         "\(label), magnitude \(rangeText)"
     }

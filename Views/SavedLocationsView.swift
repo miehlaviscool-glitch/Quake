@@ -13,6 +13,7 @@ struct SavedLocationsView: View {
     var unit: DistanceUnit
 
     @State private var showingAddSheet = false
+    @State private var hapticSuccessCount = 0
     private let sharedStore = SharedPreferencesStore()
 
     var body: some View {
@@ -77,9 +78,11 @@ struct SavedLocationsView: View {
                 ) { newLocation in
                     modelContext.insert(newLocation)
                     try? modelContext.save()
+                    hapticSuccessCount += 1
                     syncSnapshots()
                 }
             }
+            .sensoryFeedback(.success, trigger: hapticSuccessCount)
             .task {
                 await feedViewModel.loadIfNeeded()
                 syncSnapshots()

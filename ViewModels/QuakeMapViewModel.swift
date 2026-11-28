@@ -38,6 +38,15 @@ final class QuakeMapViewModel {
     var selectedQuake: Feature?
     var plateSegments: [TectonicBoundarySegment]
 
+    private struct ClusterCacheKey: Equatable {
+        let featureIDs: [String]
+        let latDeltaBucket: Int
+        let lonDeltaBucket: Int
+    }
+
+    private var lastClusterKey: ClusterCacheKey?
+    private var cachedClusterItems: [QuakeMapItem] = []
+
     init(
         initialRegion: MKCoordinateRegion = MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 20.0, longitude: -115.0),
@@ -51,7 +60,18 @@ final class QuakeMapViewModel {
     }
 
     func clusteredItems(from features: [Feature]) -> [QuakeMapItem] {
-        QuakeMapClusterer.cluster(features: features, visibleSpan: visibleRegion.span)
+        let key = ClusterCacheKey(
+            featureIDs: features.map(\.id),
+            latDeltaBucket: Int((visibleRegion.span.latitudeDelta * 10).rounded()),
+            lonDeltaBucket: Int((visibleRegion.span.longitudeDelta * 10).rounded())
+        )
+        if key == lastClusterKey {
+            return cachedClusterItems
+        }
+        let computed = QuakeMapClusterer.cluster(features: features, visibleSpan: visibleRegion.span)
+        lastClusterKey = key
+        cachedClusterItems = computed
+        return computed
     }
 
     func updateVisibleRegion(_ region: MKCoordinateRegion) {

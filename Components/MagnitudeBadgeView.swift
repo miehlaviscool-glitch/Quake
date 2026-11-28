@@ -5,6 +5,8 @@ struct MagnitudeBadgeView: View {
     let severity: MagnitudeSeverity
     var size: BadgeSize = .regular
 
+    @ScaledMetric(relativeTo: .body) private var scaleFactor: CGFloat = 1.0
+
     enum BadgeSize {
         case compact
         case regular
@@ -58,25 +60,19 @@ struct MagnitudeBadgeView: View {
     }
 
     var body: some View {
+        let clampedScale = min(max(scaleFactor, 0.9), 1.45)
+
         Text(formattedValue)
             .font(size.font)
             .foregroundStyle(foregroundColor)
-            .minimumScaleFactor(0.75)
+            .minimumScaleFactor(0.7)
             .lineLimit(1)
             .padding(.horizontal, 6)
-            .frame(minWidth: size.minWidth, minHeight: size.minHeight)
+            .frame(
+                minWidth: size.minWidth * clampedScale,
+                minHeight: size.minHeight * clampedScale
+            )
             .background(severity.color, in: RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous))
             .accessibilityLabel("Magnitude \(formattedValue), \(severity.label)")
     }
-}
-
-#Preview {
-    HStack(spacing: 12) {
-        MagnitudeBadgeView(magnitude: 1.8, severity: .minor)
-        MagnitudeBadgeView(magnitude: 4.2, severity: .light)
-        MagnitudeBadgeView(magnitude: 5.5, severity: .moderate)
-        MagnitudeBadgeView(magnitude: 6.4, severity: .strong)
-        MagnitudeBadgeView(magnitude: 7.8, severity: .major)
-    }
-    .padding()
 }

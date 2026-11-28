@@ -31,6 +31,52 @@ enum DistanceUnit: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
+/// Thread-safe cached formatters to avoid repeated `DateFormatter` allocations while scrolling.
+private final class CachedFormatterBox: @unchecked Sendable {
+    static let shared = CachedFormatterBox()
+
+    private let lock = NSLock()
+    private let relativeFormatter: RelativeDateTimeFormatter
+    private let localFormatter: DateFormatter
+    private let utcFormatter: DateFormatter
+
+    private init() {
+        let rel = RelativeDateTimeFormatter()
+        rel.unitsStyle = .abbreviated
+        self.relativeFormatter = rel
+
+        let local = DateFormatter()
+        local.dateStyle = .medium
+        local.timeStyle = .medium
+        self.localFormatter = local
+
+        let utc = DateFormatter()
+        utc.dateFormat = "yyyy-MM-dd HH:mm:ss 'UTC'"
+        utc.locale = Locale(identifier: "en_US_POSIX")
+        utc.timeZone = TimeZone(secondsFromGMT: 0)
+        self.utcFormatter = utc
+    }
+
+    func relativeString(for date: Date, relativeTo now: Date) -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        return relativeFormatter.localizedString(for: date, relativeTo: now)
+    }
+
+    func localString(for date: Date, timeZone: TimeZone) -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        localFormatter.timeZone = timeZone
+        return localFormatter.string(from: date)
+    }
+
+    func utcString(for date: Date) -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        return utcFormatter.string(from: date)
+    }
+}
+
 /// Consistent, locale-aware formatting helpers for earthquake metadata.
 enum QuakeFormatters {
     static func relativeTime(from date: Date?, relativeTo now: Date = Date()) -> String {
@@ -39,27 +85,17 @@ enum QuakeFormatters {
         if elapsed >= 0, elapsed < 60 {
             return "Just now"
         }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: date, relativeTo: now)
+        return CachedFormatterBox.shared.relativeString(for: date, relativeTo: now)
     }
 
     static func localTimestamp(from date: Date?, timeZone: TimeZone = .current) -> String {
         guard let date else { return "Unknown" }
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .medium
-        formatter.timeZone = timeZone
-        return formatter.string(from: date)
+        return CachedFormatterBox.shared.localString(for: date, timeZone: timeZone)
     }
 
     static func utcTimestamp(from date: Date?) -> String {
         guard let date else { return "Unknown" }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss 'UTC'"
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        return formatter.string(from: date)
+        return CachedFormatterBox.shared.utcString(for: date)
     }
 
     static func depth(_ depthKm: Double?, unit: DistanceUnit = .kilometers) -> String {

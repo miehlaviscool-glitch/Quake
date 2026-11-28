@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct StatsView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @Bindable var feedViewModel: FeedViewModel
     var unit: DistanceUnit = .kilometers
 
@@ -130,7 +131,7 @@ struct StatsView: View {
                 title: "Max Magnitude",
                 value: summary.maxMagnitude.map { String(format: "M %.1f", $0) } ?? "—",
                 systemImage: "arrow.up.circle.fill",
-                tint: MagnitudeSeverity(magnitude: summary.maxMagnitude).color
+                tint: MagnitudeSeverity(magnitude: summary.maxMagnitude).accessibleTextColor(for: colorScheme)
             )
             kpiCard(
                 title: "Average Magnitude",
