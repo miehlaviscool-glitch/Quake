@@ -1,0 +1,70 @@
+{
+  "type": "Feature",
+  "id": "nc75000001",
+  "properties": {
+    "mag": 6.4,
+    "place": "42 km WSW of Ferndale, CA",
+    "time": 1732799280000,
+    "updated": 1732799900000,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75000001",
+    "felt": 1428,
+    "cdi": 6.8,
+    "mmi": 7.1,
+    "alert": "orange",
+    "status": "reviewed",
+    "tsunami": 1,
+    "sig": 1120,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 6.4 - 42 km WSW of Ferndale, CA",
+    "products": {
+      "shakemap": [
+        {
+          "id": "urn:usgs-product:nc:shakemap:nc75000001:1732799800000",
+          "type": "shakemap",
+          "code": "nc75000001",
+          "source": "nc",
+          "updateTime": 1732799800000,
+          "status": "UPDATE",
+          "properties": {
+            "maxmmi": "7.1",
+            "maxpga": "38.4",
+            "maxpgv": "44.2"
+          }
+        }
+      ],
+      "dyfi": [
+        {
+          "id": "urn:usgs-product:us:dyfi:nc75000001:1732799850000",
+          "type": "dyfi",
+          "code": "nc75000001",
+          "source": "us",
+          "updateTime": 1732799850000,
+          "status": "UPDATE",
+          "properties": {
+            "maxmmi": "6.8",
+            "numResp": "1428"
+          }
+        }
+      ],
+      "losspager": [
+        {
+          "id": "urn:usgs-product:us:losspager:nc75000001:1732799870000",
+          "type": "losspager",
+          "code": "nc75000001",
+          "source": "us",
+          "updateTime": 1732799870000,
+          "status": "UPDATE",
+          "properties": {
+            "alert": "orange",
+            "maxmmi": "7.0"
+          }
+        }
+      ]
+    }
+  },
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-124.7125, 40.4218, 16.4]
+  }
+}

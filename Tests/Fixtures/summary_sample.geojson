@@ -1,0 +1,122 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "generated": 1732800000000,
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson",
+    "title": "USGS All Earthquakes, Past Day",
+    "status": 200,
+    "api": "1.14.1",
+    "count": 3
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "mag": 6.4,
+        "place": "42 km WSW of Ferndale, CA",
+        "time": 1732799280000,
+        "updated": 1732799900000,
+        "tz": -480,
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75000001",
+        "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/nc75000001.geojson",
+        "felt": 1428,
+        "cdi": 6.8,
+        "mmi": 7.1,
+        "alert": "orange",
+        "status": "reviewed",
+        "tsunami": 1,
+        "sig": 1120,
+        "net": "nc",
+        "code": "75000001",
+        "ids": ",nc75000001,us6000abcd,",
+        "sources": ",nc,us,",
+        "types": ",dyfi,losspager,origin,shakemap,",
+        "nst": 86,
+        "dmin": 0.12,
+        "rms": 0.19,
+        "gap": 124.5,
+        "magType": "mww",
+        "type": "earthquake",
+        "title": "M 6.4 - 42 km WSW of Ferndale, CA"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-124.7125, 40.4218, 16.4]
+      },
+      "id": "nc75000001"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "mag": null,
+        "place": null,
+        "time": 1732795000000,
+        "updated": null,
+        "tz": null,
+        "url": null,
+        "detail": null,
+        "felt": null,
+        "cdi": null,
+        "mmi": null,
+        "alert": null,
+        "status": "automatic",
+        "tsunami": 0,
+        "sig": 0,
+        "net": "ak",
+        "code": "024null01",
+        "ids": ",ak024null01,",
+        "sources": ",ak,",
+        "types": ",origin,",
+        "nst": null,
+        "dmin": null,
+        "rms": null,
+        "gap": null,
+        "magType": null,
+        "type": "earthquake",
+        "title": "M ? - Unknown"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-149.9003, 61.2181, 45.2]
+      },
+      "id": "ak024null01"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "mag": -0.3,
+        "place": "8 km NW of The Geysers, CA",
+        "time": 1732791000000,
+        "updated": 1732791600000,
+        "tz": null,
+        "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75000002",
+        "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/nc75000002.geojson",
+        "felt": null,
+        "cdi": null,
+        "mmi": null,
+        "alert": "purple_future_level",
+        "status": "automatic",
+        "tsunami": 0,
+        "sig": 0,
+        "net": "nc",
+        "code": "75000002",
+        "ids": ",nc75000002,",
+        "sources": ",nc,",
+        "types": ",origin,",
+        "nst": 12,
+        "dmin": 0.01,
+        "rms": 0.04,
+        "gap": 72.0,
+        "magType": "md",
+        "type": "earthquake",
+        "title": "M -0.3 - 8 km NW of The Geysers, CA"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-122.815, 38.821]
+      },
+      "id": "nc75000002"
+    }
+  ],
+  "bbox": [-149.9003, 38.821, 0.0, -122.815, 61.2181, 45.2]
+}
