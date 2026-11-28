@@ -8,6 +8,7 @@ struct ContentView: View {
     @Bindable var feedViewModel: FeedViewModel
     @Bindable var mapViewModel: QuakeMapViewModel
     @Bindable var locationService: LocationService
+    @Bindable var notificationService: NotificationService
     let client: USGSClientProtocol
 
     init(
@@ -16,6 +17,7 @@ struct ContentView: View {
         feedViewModel: FeedViewModel,
         mapViewModel: QuakeMapViewModel,
         locationService: LocationService,
+        notificationService: NotificationService,
         client: USGSClientProtocol = USGSClient()
     ) {
         self.navigationModel = navigationModel
@@ -23,6 +25,7 @@ struct ContentView: View {
         self.feedViewModel = feedViewModel
         self.mapViewModel = mapViewModel
         self.locationService = locationService
+        self.notificationService = notificationService
         self.client = client
     }
 
@@ -78,6 +81,7 @@ struct ContentView: View {
             SettingsView(
                 settings: settings,
                 feedViewModel: feedViewModel,
+                notificationService: notificationService,
                 client: client
             )
             .tabItem {
