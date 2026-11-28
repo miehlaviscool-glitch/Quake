@@ -4,6 +4,7 @@ import SwiftUI
 struct QuakeMapView: View {
     @Bindable var feedViewModel: FeedViewModel
     @Bindable var mapViewModel: QuakeMapViewModel
+    let locationService: LocationService
     let client: USGSClientProtocol
     var unit: DistanceUnit = .kilometers
 
@@ -77,6 +78,18 @@ struct QuakeMapView: View {
                 }
 
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    if let userCoord = locationService.currentCoordinate {
+                        Button {
+                            hapticSelectionCount += 1
+                            withAnimation(.easeInOut(duration: 0.35)) {
+                                mapViewModel.focusOnCoordinate(userCoord, spanDelta: 6.0)
+                            }
+                        } label: {
+                            Image(systemName: "location.fill")
+                        }
+                        .accessibilityLabel("Center map on my location")
+                    }
+
                     Button {
                         hapticSelectionCount += 1
                         mapViewModel.showTectonicPlates.toggle()
@@ -118,7 +131,12 @@ struct QuakeMapView: View {
                 }
             }
             .navigationDestination(item: $detailDestination) { quake in
-                QuakeDetailView(quake: quake, client: client, unit: unit)
+                QuakeDetailView(
+                    quake: quake,
+                    client: client,
+                    unit: unit,
+                    distanceKm: locationService.distanceKm(to: quake)
+                )
             }
             .task {
                 await feedViewModel.loadIfNeeded()
@@ -256,6 +274,13 @@ struct QuakeMapView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+
+                if let dist = QuakeFormatters.distance(locationService.distanceKm(to: quake), unit: unit) {
+                    Label(dist, systemImage: "location")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
 
             Spacer(minLength: 4)
