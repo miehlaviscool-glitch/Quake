@@ -165,7 +165,7 @@ struct FDSNQuery: Equatable, Hashable, Sendable {
     }
 
     private static func decimalString(_ value: Double) -> String {
-        if value.rounded() == value {
+        if (value * 10).rounded() == value * 10 {
             return String(format: "%.1f", value)
         }
         return String(format: "%.2f", value)
