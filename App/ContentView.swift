@@ -94,6 +94,19 @@ struct ContentView: View {
         .onChange(of: feedViewModel.quakes) { _, newQuakes in
             guard !newQuakes.isEmpty else { return }
             QuakeModelContainer.cacheFeatures(newQuakes, in: modelContext)
+            WidgetSnapshotBuilder.syncToWidget(
+                features: newQuakes,
+                referenceCoordinate: locationService.currentCoordinate,
+                unit: settings.distanceUnit
+            )
+        }
+        .onChange(of: settings.distanceUnit) { _, newUnit in
+            guard !feedViewModel.quakes.isEmpty else { return }
+            WidgetSnapshotBuilder.syncToWidget(
+                features: feedViewModel.quakes,
+                referenceCoordinate: locationService.currentCoordinate,
+                unit: newUnit
+            )
         }
     }
 }
