@@ -46,7 +46,14 @@ struct ContentView: View {
             .tag(AppTab.map)
             .accessibilityLabel(AppTab.map.accessibilityLabel)
 
-            ForEach(AppTab.allCases.filter { $0 != .feed && $0 != .map }) { tab in
+            StatsView(feedViewModel: feedViewModel)
+                .tabItem {
+                    Label(AppTab.stats.title, systemImage: AppTab.stats.systemImage)
+                }
+                .tag(AppTab.stats)
+                .accessibilityLabel(AppTab.stats.accessibilityLabel)
+
+            ForEach(AppTab.allCases.filter { $0 == .saved || $0 == .settings }) { tab in
                 PlaceholderTabView(tab: tab)
                     .tabItem {
                         Label(tab.title, systemImage: tab.systemImage)
