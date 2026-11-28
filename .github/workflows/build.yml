@@ -1,0 +1,272 @@
+name: Build, Test & Package IPA
+
+on:
+  push:
+    branches:
+      - main
+      - 'milestone/**'
+      - 'fix/**'
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  XCODE_APP: /Applications/Xcode_26.6.app
+  SCHEME: Quake
+  DERIVED_DATA_PATH: build/DerivedData
+  ARCHIVE_PATH: build/Quake.xcarchive
+  RESULT_BUNDLE_PATH: build/TestResults.xcresult
+
+jobs:
+  build-and-test:
+    name: Build, Test & IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select pinned Xcode version
+        run: |
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::Pinned Xcode not found at $XCODE_APP"
+            ls -la /Applications | grep Xcode || true
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
+          XCODE_VERSION=$(xcodebuild -version | head -n 1 | awk '{print $2}')
+          echo "XCODE_VERSION=$XCODE_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache DerivedData and SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/DerivedData
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('project.yml', '**/*.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-${{ hashFiles('project.yml') }}
+            ${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate --spec project.yml
+          test -d Quake.xcodeproj
+
+      - name: Select available iOS Simulator
+        run: |
+          SIM_INFO=$(python3 - <<'PY'
+          import json, subprocess, sys
+
+          data = json.loads(subprocess.check_output(
+              ["xcrun", "simctl", "list", "devices", "available", "-j"],
+              text=True
+          ))
+
+          ios_runtimes = sorted(
+              (r for r in data.get("devices", {}) if "iOS" in r),
+              reverse=True
+          )
+
+          chosen = None
+          for runtime in ios_runtimes:
+              iphones = [
+                  d for d in data["devices"][runtime]
+                  if d.get("isAvailable") and "iPhone" in d.get("name", "")
+              ]
+              if iphones:
+                  # Prefer standard modern iPhone models
+                  iphones.sort(key=lambda d: d.get("name", ""), reverse=True)
+                  chosen = (iphones[0]["udid"], iphones[0]["name"], runtime)
+                  break
+
+          if not chosen:
+              print("No available iPhone simulator found.", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"{chosen[0]}|{chosen[1]}|{chosen[2]}")
+          PY
+          )
+          SIMULATOR_UDID="${SIM_INFO%%|*}"
+          REST="${SIM_INFO#*|}"
+          SIMULATOR_NAME="${REST%%|*}"
+          SIMULATOR_RUNTIME="${REST#*|}"
+          echo "Using simulator: $SIMULATOR_NAME ($SIMULATOR_UDID) on $SIMULATOR_RUNTIME"
+          echo "SIMULATOR_UDID=$SIMULATOR_UDID" >> "$GITHUB_ENV"
+          echo "SIMULATOR_NAME=$SIMULATOR_NAME" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIMULATOR_UDID" || true
+
+      - name: Run unit tests
+        run: |
+          mkdir -p build
+          rm -rf "$RESULT_BUNDLE_PATH"
+          set -o pipefail
+          if command -v xcbeautify >/dev/null 2>&1; then
+            xcodebuild test \
+              -project Quake.xcodeproj \
+              -scheme "$SCHEME" \
+              -destination "id=$SIMULATOR_UDID" \
+              -derivedDataPath "$DERIVED_DATA_PATH" \
+              -resultBundlePath "$RESULT_BUNDLE_PATH" \
+              -enableCodeCoverage NO \
+              2>&1 | tee build/test.log | xcbeautify --is-ci
+          else
+            xcodebuild test \
+              -project Quake.xcodeproj \
+              -scheme "$SCHEME" \
+              -destination "id=$SIMULATOR_UDID" \
+              -derivedDataPath "$DERIVED_DATA_PATH" \
+              -resultBundlePath "$RESULT_BUNDLE_PATH" \
+              -enableCodeCoverage NO \
+              2>&1 | tee build/test.log
+          fi
+
+      - name: Determine release version & IPA name
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VERSION_LABEL="${GITHUB_REF_NAME}"
+            MARKETING_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_LABEL="${SHORT_SHA}"
+            MARKETING_VERSION="0.0.0"
+          fi
+          IPA_NAME="Quake-${VERSION_LABEL}.ipa"
+          echo "VERSION_LABEL=$VERSION_LABEL" >> "$GITHUB_ENV"
+          echo "MARKETING_VERSION=$MARKETING_VERSION" >> "$GITHUB_ENV"
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
+          echo "Packaging as: $IPA_NAME (MARKETING_VERSION=$MARKETING_VERSION)"
+
+      - name: Archive unsigned Release build
+        run: |
+          rm -rf "$ARCHIVE_PATH"
+          set -o pipefail
+          BUILD_ARGS=(
+            -project Quake.xcodeproj
+            -scheme "$SCHEME"
+            -configuration Release
+            -destination "generic/platform=iOS"
+            -archivePath "$ARCHIVE_PATH"
+            -derivedDataPath "$DERIVED_DATA_PATH"
+            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_REQUIRED=NO
+            CODE_SIGN_IDENTITY=""
+            DEVELOPMENT_TEAM=""
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}"
+          )
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            BUILD_ARGS+=(MARKETING_VERSION="$MARKETING_VERSION")
+          fi
+          if command -v xcbeautify >/dev/null 2>&1; then
+            xcodebuild archive "${BUILD_ARGS[@]}" 2>&1 | xcbeautify --is-ci
+          else
+            xcodebuild archive "${BUILD_ARGS[@]}"
+          fi
+
+      - name: Package IPA
+        run: |
+          APP_PATH="$ARCHIVE_PATH/Products/Applications/Quake.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::Archived .app not found at $APP_PATH"
+            exit 1
+          fi
+
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+
+          if [ -d "build/ipa/Payload/Quake.app/PlugIns" ]; then
+            echo "Embedded extensions in PlugIns/:"
+            ls -la build/ipa/Payload/Quake.app/PlugIns
+          else
+            echo "No PlugIns/ extensions present in this milestone build."
+          fi
+
+          (cd build/ipa && zip -qry "../$IPA_NAME" Payload)
+          unzip -tq "build/$IPA_NAME"
+          IPA_SIZE=$(du -h "build/$IPA_NAME" | awk '{print $1}')
+          echo "Created build/$IPA_NAME ($IPA_SIZE)"
+          echo "IPA_SIZE=$IPA_SIZE" >> "$GITHUB_ENV"
+
+      - name: Write test & build summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os, subprocess
+
+          xcode_ver = os.environ.get("XCODE_VERSION", "unknown")
+          sim_name = os.environ.get("SIMULATOR_NAME", "unknown")
+          ipa_name = os.environ.get("IPA_NAME", "N/A")
+          ipa_size = os.environ.get("IPA_SIZE", "N/A")
+          result_bundle = os.environ.get("RESULT_BUNDLE_PATH", "build/TestResults.xcresult")
+
+          print("## Quake CI Summary\n")
+          print(f"- **Xcode:** `{xcode_ver}`")
+          print(f"- **Simulator:** `{sim_name}`")
+          print(f"- **IPA:** `{ipa_name}` ({ipa_size})\n")
+
+          if os.path.isdir(result_bundle):
+              try:
+                  raw = subprocess.check_output(
+                      ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", result_bundle],
+                      text=True
+                  )
+                  summary = json.loads(raw)
+                  passed = summary.get("passedTests", 0)
+                  failed = summary.get("failedTests", 0)
+                  skipped = summary.get("skippedTests", 0)
+                  total = summary.get("totalTestCount", passed + failed + skipped)
+                  result = summary.get("result", "Unknown")
+
+                  print("### Unit Test Results\n")
+                  print("| Status | Total | Passed | Failed | Skipped |")
+                  print("| :--- | ---: | ---: | ---: | ---: |")
+                  print(f"| **{result}** | {total} | {passed} | {failed} | {skipped} |")
+              except Exception as exc:
+                  print(f"### Unit Test Results\n\nUnable to parse xcresult bundle: `{exc}`")
+          else:
+              print("### Unit Test Results\n\nNo test result bundle was generated.")
+          PY
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.IPA_NAME }}
+          path: build/${{ env.IPA_NAME }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "build/$IPA_NAME" --clobber
+          else
+            gh release create "$TAG" "build/$IPA_NAME" \
+              --title "Quake $TAG" \
+              --generate-notes
+          fi
