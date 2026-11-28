@@ -3,6 +3,8 @@ import SwiftUI
 
 @main
 struct QuakeApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     private let client: USGSClientProtocol
     private let modelContainer: ModelContainer
     @State private var navigationModel = AppNavigationModel()
@@ -10,8 +12,10 @@ struct QuakeApp: App {
     @State private var feedViewModel: FeedViewModel
     @State private var mapViewModel = QuakeMapViewModel()
     @State private var locationService = LocationService()
+    @State private var notificationService = NotificationService()
 
     init() {
+        BackgroundRefreshManager.shared.registerTask()
         let sharedClient = USGSClient()
         let appSettings = AppSettings()
         self.client = sharedClient
@@ -34,9 +38,15 @@ struct QuakeApp: App {
                 feedViewModel: feedViewModel,
                 mapViewModel: mapViewModel,
                 locationService: locationService,
+                notificationService: notificationService,
                 client: client
             )
             .modelContainer(modelContainer)
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .background && settings.notificationsEnabled {
+                BackgroundRefreshManager.shared.scheduleNextRefresh()
+            }
         }
     }
 }
