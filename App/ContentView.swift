@@ -1,7 +1,10 @@
+import SwiftData
 import SwiftUI
 
 struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
     @Bindable var navigationModel: AppNavigationModel
+    @Bindable var settings: AppSettings
     @Bindable var feedViewModel: FeedViewModel
     @Bindable var mapViewModel: QuakeMapViewModel
     @Bindable var locationService: LocationService
@@ -9,12 +12,14 @@ struct ContentView: View {
 
     init(
         navigationModel: AppNavigationModel,
+        settings: AppSettings,
         feedViewModel: FeedViewModel,
         mapViewModel: QuakeMapViewModel,
         locationService: LocationService,
         client: USGSClientProtocol = USGSClient()
     ) {
         self.navigationModel = navigationModel
+        self.settings = settings
         self.feedViewModel = feedViewModel
         self.mapViewModel = mapViewModel
         self.locationService = locationService
@@ -26,7 +31,8 @@ struct ContentView: View {
             FeedView(
                 viewModel: feedViewModel,
                 locationService: locationService,
-                client: client
+                client: client,
+                unit: settings.distanceUnit
             )
             .tabItem {
                 Label(AppTab.feed.title, systemImage: AppTab.feed.systemImage)
@@ -38,7 +44,8 @@ struct ContentView: View {
                 feedViewModel: feedViewModel,
                 mapViewModel: mapViewModel,
                 locationService: locationService,
-                client: client
+                client: client,
+                unit: settings.distanceUnit
             )
             .tabItem {
                 Label(AppTab.map.title, systemImage: AppTab.map.systemImage)
@@ -46,30 +53,43 @@ struct ContentView: View {
             .tag(AppTab.map)
             .accessibilityLabel(AppTab.map.accessibilityLabel)
 
-            StatsView(feedViewModel: feedViewModel)
-                .tabItem {
-                    Label(AppTab.stats.title, systemImage: AppTab.stats.systemImage)
-                }
-                .tag(AppTab.stats)
-                .accessibilityLabel(AppTab.stats.accessibilityLabel)
-
-            ForEach(AppTab.allCases.filter { $0 == .saved || $0 == .settings }) { tab in
-                PlaceholderTabView(tab: tab)
-                    .tabItem {
-                        Label(tab.title, systemImage: tab.systemImage)
-                    }
-                    .tag(tab)
-                    .accessibilityLabel(tab.accessibilityLabel)
+            StatsView(
+                feedViewModel: feedViewModel,
+                unit: settings.distanceUnit
+            )
+            .tabItem {
+                Label(AppTab.stats.title, systemImage: AppTab.stats.systemImage)
             }
+            .tag(AppTab.stats)
+            .accessibilityLabel(AppTab.stats.accessibilityLabel)
+
+            SavedLocationsView(
+                feedViewModel: feedViewModel,
+                locationService: locationService,
+                client: client,
+                unit: settings.distanceUnit
+            )
+            .tabItem {
+                Label(AppTab.saved.title, systemImage: AppTab.saved.systemImage)
+            }
+            .tag(AppTab.saved)
+            .accessibilityLabel(AppTab.saved.accessibilityLabel)
+
+            SettingsView(
+                settings: settings,
+                feedViewModel: feedViewModel,
+                client: client
+            )
+            .tabItem {
+                Label(AppTab.settings.title, systemImage: AppTab.settings.systemImage)
+            }
+            .tag(AppTab.settings)
+            .accessibilityLabel(AppTab.settings.accessibilityLabel)
+        }
+        .preferredColorScheme(settings.theme.colorScheme)
+        .onChange(of: feedViewModel.quakes) { _, newQuakes in
+            guard !newQuakes.isEmpty else { return }
+            QuakeModelContainer.cacheFeatures(newQuakes, in: modelContext)
         }
     }
-}
-
-#Preview {
-    ContentView(
-        navigationModel: AppNavigationModel(),
-        feedViewModel: FeedViewModel(),
-        mapViewModel: QuakeMapViewModel(),
-        locationService: LocationService()
-    )
 }
