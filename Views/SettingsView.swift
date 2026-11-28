@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var cacheClearedBanner = false
     @State private var isCheckingAlerts = false
     @State private var testNotificationSent = false
+    @State private var hapticFeedbackCount = 0
 
     var body: some View {
         NavigationStack {
@@ -36,12 +37,14 @@ struct SettingsView: View {
                         QuakeModelContainer.clearCachedQuakes(in: modelContext)
                         await refreshCacheSize()
                         cacheClearedBanner = true
+                        hapticFeedbackCount += 1
                     }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("This removes cached USGS responses and offline earthquake snapshots. Your saved locations and preferences will not be affected.")
             }
+            .sensoryFeedback(.success, trigger: hapticFeedbackCount)
         }
     }
 
@@ -222,7 +225,7 @@ struct SettingsView: View {
 
 struct AboutUSGSView: View {
     private var appVersionText: String {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.8.0"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
         return "v\(version) (\(build))"
     }

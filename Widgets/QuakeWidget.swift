@@ -104,6 +104,7 @@ struct QuakeTimelineProvider: TimelineProvider {
 
 struct QuakeWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: QuakeWidgetEntry
 
     var body: some View {
@@ -135,7 +136,7 @@ struct QuakeWidgetEntryView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text("M\(quake.formattedMagnitude)")
                         .font(.title.weight(.bold).monospacedDigit())
-                        .foregroundStyle(quake.severity.color)
+                        .foregroundStyle(quake.severity.accessibleTextColor(for: colorScheme))
                         .minimumScaleFactor(0.75)
                         .lineLimit(1)
 
@@ -166,6 +167,15 @@ struct QuakeWidgetEntryView: View {
             }
         }
         .containerBackground(.fill.tertiary, for: .widget)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(smallWidgetAccessibilityLabel)
+    }
+
+    private var smallWidgetAccessibilityLabel: String {
+        guard let quake = entry.snapshot.latestSignificant else {
+            return "Quake widget. No recent significant earthquakes."
+        }
+        return "Latest significant earthquake: Magnitude \(quake.formattedMagnitude), \(quake.place), \(QuakeFormatters.relativeTime(from: quake.date, relativeTo: entry.date))."
     }
 
     // MARK: - Medium Widget (Latest 3 Nearby Quakes)

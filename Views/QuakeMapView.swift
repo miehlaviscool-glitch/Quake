@@ -2,6 +2,7 @@ import MapKit
 import SwiftUI
 
 struct QuakeMapView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Bindable var feedViewModel: FeedViewModel
     @Bindable var mapViewModel: QuakeMapViewModel
     let locationService: LocationService
@@ -33,8 +34,8 @@ struct QuakeMapView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 12)
-                .animation(.snappy, value: mapViewModel.selectedQuake?.id)
-                .animation(.snappy, value: mapViewModel.showLegend)
+                .animation(reduceMotion ? nil : .snappy, value: mapViewModel.selectedQuake?.id)
+                .animation(reduceMotion ? nil : .snappy, value: mapViewModel.showLegend)
             }
             .navigationTitle("Seismic Map")
             .navigationBarTitleDisplayMode(.inline)
@@ -81,7 +82,7 @@ struct QuakeMapView: View {
                     if let userCoord = locationService.currentCoordinate {
                         Button {
                             hapticSelectionCount += 1
-                            withAnimation(.easeInOut(duration: 0.35)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
                                 mapViewModel.focusOnCoordinate(userCoord, spanDelta: 6.0)
                             }
                         } label: {
@@ -179,7 +180,7 @@ struct QuakeMapView: View {
                     Annotation("", coordinate: item.coordinate, anchor: .center) {
                         Button {
                             hapticSelectionCount += 1
-                            withAnimation(.easeInOut(duration: 0.35)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
                                 mapViewModel.focusOnCluster(cluster)
                             }
                         } label: {
