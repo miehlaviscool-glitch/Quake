@@ -3,15 +3,18 @@ import SwiftUI
 struct ContentView: View {
     @Bindable var navigationModel: AppNavigationModel
     @Bindable var feedViewModel: FeedViewModel
+    @Bindable var mapViewModel: QuakeMapViewModel
     let client: USGSClientProtocol
 
     init(
         navigationModel: AppNavigationModel,
         feedViewModel: FeedViewModel,
+        mapViewModel: QuakeMapViewModel,
         client: USGSClientProtocol = USGSClient()
     ) {
         self.navigationModel = navigationModel
         self.feedViewModel = feedViewModel
+        self.mapViewModel = mapViewModel
         self.client = client
     }
 
@@ -24,7 +27,18 @@ struct ContentView: View {
                 .tag(AppTab.feed)
                 .accessibilityLabel(AppTab.feed.accessibilityLabel)
 
-            ForEach(AppTab.allCases.filter { $0 != .feed }) { tab in
+            QuakeMapView(
+                feedViewModel: feedViewModel,
+                mapViewModel: mapViewModel,
+                client: client
+            )
+            .tabItem {
+                Label(AppTab.map.title, systemImage: AppTab.map.systemImage)
+            }
+            .tag(AppTab.map)
+            .accessibilityLabel(AppTab.map.accessibilityLabel)
+
+            ForEach(AppTab.allCases.filter { $0 != .feed && $0 != .map }) { tab in
                 PlaceholderTabView(tab: tab)
                     .tabItem {
                         Label(tab.title, systemImage: tab.systemImage)
@@ -39,6 +53,7 @@ struct ContentView: View {
 #Preview {
     ContentView(
         navigationModel: AppNavigationModel(),
-        feedViewModel: FeedViewModel()
+        feedViewModel: FeedViewModel(),
+        mapViewModel: QuakeMapViewModel()
     )
 }
